@@ -191,12 +191,13 @@ export async function optimizeDraft(ctx, options) {
   const request = {
     provider: route.provider,
     model: route.model,
+    // One-shot auxiliary call: an identity-free RequestUserInput (role + content
+    // only). No `id` and no `source` — DSH's MessageSourceMap has no shared
+    // `plugin` kind any more, and this side call is never written to a Session.
     messages: [
       {
-        id: 'prompt-optimizer-user',
         role: 'user',
         content: [{ type: 'text', text: renderUserPrompt(draft) }],
-        source: { kind: 'plugin', plugin: name },
       },
     ],
     system: SYSTEM_PROMPT,

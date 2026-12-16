@@ -2,6 +2,30 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.3] - 2026-12-16
+
+### 清理
+
+- 优化请求的消息改为**无身份的 `RequestUserInput`**（只有 `role` 与 `content`），不再构造带
+  `id: 'prompt-optimizer-user'` 与 `source: { kind: 'plugin', plugin: … }` 的持久 `Message`。
+  DSH 0.3.0 的 `MessageSourceMap` 已没有共享的 `plugin` 来源类型（由各生产方自行声明 kind），
+  而且这次调用是一次性旁路请求、不写入会话；按 `GenerateOptions` 的 `RequestUserInput` 形态发送
+  才是正规写法。**运行时行为不变**：仍是一次性、不落会话的模型调用。
+
+### 说明
+
+- `dsh.client.inject` **保持裸包名**，没有改成 `<包名>/client`。该字段是**包名依赖边**
+  （`WebBootEntry.inject`：`Package-name dependency edges`），客户端模块系统用它在
+  `graphRows` 里按包名查找依赖；写成 `<包名>/client` 会查不到，依赖边失效、`inject` 落空。
+  升级指南里的 `<包名>/client` 讲的是**代码导入 / 类型引用**的写法；本插件的 `client.js`
+  只 `require('react')`，不导入任何 DSH 客户端包，`exports["./client"]` 自 0.1.0 起就已声明。
+
+### 测试
+
+- 新增断言：请求消息的键只有 `role`、`content`，不含 `id` / `source`。
+- 新增断言：`dsh.client.inject` 的每一项都是裸包名，不得带 `/client` 子路径。
+- 测试总数 19 → 21。
+
 ## [0.1.2] - 2026-11-22
 
 ### 修复

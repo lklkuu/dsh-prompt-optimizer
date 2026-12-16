@@ -23,7 +23,8 @@ import {
   apply as hostApply,
 } from '../index.js'
 
-const PKG_NAME = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).name;
+const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const PKG_NAME = PKG.name;
 
 const SELF = 'http://127.0.0.1/api/prompt-optimizer/optimize'
 
@@ -112,6 +113,34 @@ test('optimizeDraft assembles text deltas and reports tokens', async () => {
   assert.equal(options.messages.length, 1)
   assert.equal(options.messages[0].role, 'user')
   assert.match(options.messages[0].content[0].text, /原始草稿/)
+})
+
+test('optimizeDraft sends an identity-free RequestUserInput (no id, no source)', async () => {
+  const ctx = llmCtx([
+    { type: 'text-delta', index: 0, text: '优化后的提示词' },
+    { type: 'finish', reason: { kind: 'stop' } },
+  ])
+
+  await optimizeDraft(ctx, { draft: '一段草稿' })
+
+  const message = llmCtx.lastOptions.messages[0]
+  assert.equal(message.role, 'user')
+  // RequestUserInput 的契约：只有 role 与 content，id 与 source 必须缺省。
+  assert.deepEqual(Object.keys(message).sort(), ['content', 'role'])
+  assert.equal('id' in message, false)
+  assert.equal('source' in message, false)
+})
+
+test('dsh.client.inject lists bare package names (dependency edges, not import specifiers)', () => {
+  const injectEdges = PKG.dsh.client.inject
+  assert.ok(Array.isArray(injectEdges) && injectEdges.length > 0)
+  for (const entry of injectEdges) {
+    assert.ok(
+      !entry.endsWith('/client') && !entry.includes('/client/'),
+      `dsh.client.inject is a package-name edge; do not add a /client subpath: ${entry}`,
+    )
+    assert.match(entry, /^(@[^/]+\/)?[^/@]+$/, `expected a bare package name: ${entry}`)
+  }
 })
 
 test('optimizeDraft surfaces every failure mode as a readable error', async () => {
